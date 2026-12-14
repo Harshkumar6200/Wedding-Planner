@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rahul & Priya’s Wedding Concierge</title>
+<meta name="claude:search" content="A mobile wedding concierge prototype with a live baraat tracker, guest room and cab finder, event schedule with dress codes, and a helpdesk. It has guest and host views, in ivory, maroon and gold, in English or Hinglish.">
+<link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{bg:'var(--bg)',card:'var(--card)',ink:'var(--ink)',mar:'var(--mar)',gold:'#C9962B',acc:'var(--acc)'}}}}
+</script>
+<style>
+:root{--bg:#FBF5E9;--card:#FFFDF8;--ink:#33302E;--mar:#751B30;--acc:#751B30;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1D1416;--card:#2A1E21;--ink:#F3E9DA;--mar:#8E2840;--acc:#F0B9C4;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1D1416;--card:#2A1E21;--ink:#F3E9DA;--mar:#8E2840;--acc:#F0B9C4;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:Mukta,system-ui,sans-serif;margin:0}
+h1,h2{font-family:'Rozha One',Georgia,serif}
+input,select{background:var(--bg);color:var(--ink);font-size:16px}
+.toran{height:12px;background:radial-gradient(circle at 50% 0,#E8920C 8px,transparent 9px) 0 0/22px 12px}
+</style>
+</head>
+<body>
+<div id="root"><p style="padding:24px">Loading the wedding app…</p></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>window.react=window.React</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide-react@0.383.0/dist/umd/lucide-react.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
+<script type="text/babel">
+const {useState,useEffect}=React;
+const {Home,BedDouble,CalendarDays,LifeBuoy,Phone,MessageCircle,MapPin,Search,Car,Radio,Navigation}=LucideReact;
+
+const T={en:{days:'days',hrs:'hours',min:'min',sec:'sec',home:'Baraat',rooms:'My room',events:'Events',help:'Help',live:'Baraat is live',off:'Live location is paused',find:'Type your name or family',room:'Room',checkin:'Check-in',driver:'Call driver',nav:'Navigate',maps:'Open in Google Maps',call:'Call'},
+hi:{days:'din',hrs:'ghante',min:'minute',sec:'second',home:'Baraat',rooms:'Mera kamra',events:'Function',help:'Madad',live:'Baraat nikal chuki hai',off:'Live location abhi band hai',find:'Apna naam ya parivaar likhiye',room:'Kamra',checkin:'Check-in time',driver:'Driver ko call karein',nav:'Raasta dekhein',maps:'Google Maps mein kholein',call:'Call karein'}};
+
+const STOPS=[
+ {name:'Hotel Patliputra Residency',en:'Getting ready at the hotel',hi:'Hotel mein taiyari chal rahi hai',eta:45},
+ {name:'Gandhi Maidan',en:'Ghodi and band have set off',hi:'Ghodi aur band nikal pade',eta:30},
+ {name:'Dakbunglow Chowk',en:'Dancing near Dakbunglow Chowk',hi:'Dakbunglow Chowk par naach chal raha hai',eta:15},
+ {name:'Boring Road Crossing',en:'Almost there, get the aarti thali ready',hi:'Bas pahunchne wale, aarti ki thali taiyar karein',eta:5},
+ {name:'Ganga Vatika, Boring Road',en:'Arrived! Dwar Puja is starting',hi:'Aa gaye! Dwar Puja shuru ho rahi hai',eta:0}];
+
+const g=(name,family,hotel,room,time,driver,phone)=>({name,family,hotel,room,time,driver,phone});
+const GUESTS=[
+ g('Amit Sharma','Sharma family','Hotel Patliputra Residency','204','19 Feb, 12:00 PM','Ramesh Kumar','+919000000011'),
+ g('Sunita Verma','Verma family','Hotel Maurya Courtyard','112','19 Feb, 2:00 PM','Santosh Yadav','+919000000012'),
+ g('Anjali Sinha','Bride’s college friends','Hotel Patliputra Residency','307','20 Feb, 10:00 AM','Pappu Singh','+919000000013'),
+ g('Rakesh Mishra','Mishra family','Hotel Maurya Courtyard','215','20 Feb, 1:00 PM','Santosh Yadav','+919000000012')];
+
+const EVENTS=[
+ ['Haldi','Fri, 19 Feb 2027, 10:00 AM','Yellow and floral','#F2C11D','Sinha Niwas Lawn, Kankarbagh'],
+ ['Mehendi','Fri, 19 Feb 2027, 4:00 PM','Green and mirror work','#3E8E5A','Sinha Niwas Courtyard, Kankarbagh'],
+ ['Sangeet','Sat, 20 Feb 2027, 7:00 PM','Indo-western shimmer','#5B3F99','Hotel Maurya Courtyard Ballroom, Fraser Road'],
+ ['Shaadi','Sun, 21 Feb 2027, 7:00 PM','Traditional: sherwani and saree','#A3202F','Ganga Vatika, Boring Road']];
+
+const HELP=[['Transport head','Vikash Kumar','+919000000001'],['Hotel desk','Neha Kumari','+919000000002'],['Bride’s family contact','Manoj Sinha (Priya’s chacha)','+919000000003'],['Groom’s family contact','Deepak Prasad (Rahul’s mama)','+919000000004']];
+
+const maps=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+', Patna, Bihar');
+const Card=({children,className=''})=><div className={'bg-card rounded-2xl border border-gold/30 p-4 '+className}>{children}</div>;
+const Btn=({href,children,alt})=><a href={href} target={href.startsWith('tel')?undefined:'_blank'} rel="noreferrer" className={'flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-xl font-bold '+(alt?'border-2 border-gold':'bg-mar text-white')}>{children}</a>;
+
+function Countdown({t}){
+ const [now,set]=useState(Date.now());
+ useEffect(()=>{const i=setInterval(()=>set(Date.now()),1000);return()=>clearInterval(i)},[]);
+ let s=Math.max(0,Math.floor((new Date('2027-02-21T19:00:00+05:30')-now)/1000));
+ const v=[[Math.floor(s/86400),t.days],[Math.floor(s/3600)%24,t.hrs],[Math.floor(s/60)%60,t.min],[s%60,t.sec]];
+ return <div className="grid grid-cols-4 gap-2 mt-3">{v.map(([n,l])=><div key={l} className="rounded-t-full border border-gold/60 pt-3 pb-1"><div className="text-2xl font-bold tabular-nums">{n}</div><div className="text-xs">{l}</div></div>)}</div>
+}
+
+function App(){
+ const [host,setHost]=useState(false),[lang,setLang]=useState('en'),[tab,setTab]=useState('home');
+ const [on,setOn]=useState(true),[stop,setStop]=useState(2),[guests,setGuests]=useState(GUESTS),[q,setQ]=useState('');
+ const blank=g('','','','','','','');
+ const [f,setF]=useState(blank),[msg,setMsg]=useState(''),[ev,setEv]=useState(0);
+ const t=T[lang],s=STOPS[stop];
+ const found=guests.filter(x=>(x.name+' '+x.family).toLowerCase().includes(q.trim().toLowerCase()));
+ const add=e=>{e.preventDefault();
+  if(Object.entries(f).some(([k,v])=>k!=='family'&&!v.trim()))return setMsg('Fill in every field except family.');
+  if(f.phone.replace(/\D/g,'').length<10)return setMsg('Enter a 10-digit driver number.');
+  setGuests([f,...guests]);setMsg(f.name+' added. Guests can search for them now.');setF(blank);setQ('')};
+ const e=EVENTS[ev];
+ return <div className="max-w-md mx-auto pb-28">
+  <div className="sticky z-20 bg-bg p-2" style={{top:'env(safe-area-inset-top,0px)'}}>
+   <div className="grid grid-cols-2 gap-1 p-1 rounded-full border border-gold">
+    {['Guest View','Host Admin View'].map((l,i)=><button key={l} aria-pressed={host===!!i} onClick={()=>setHost(!!i)} className={'h-11 rounded-full font-bold '+(host===!!i?'bg-mar text-white':'')}>{l}</button>)}
+   </div>
+  </div>
+  <header className="bg-mar text-[#FFF6E0] text-center">
+   <div className="toran"/>
+   <div className="px-4 pb-4">
+    <div className="flex justify-end"><button onClick={()=>setLang(lang==='en'?'hi':'en')} className="min-h-[44px] px-3 rounded-full border border-gold text-sm">{lang==='en'?'Hinglish':'English'}</button></div>
+    <h1 className="text-4xl leading-tight">Rahul & Priya</h1>
+    <p>19–21 February 2027, Patna, Bihar</p>
+    <Countdown t={t}/>
+   </div>
+  </header>
+  <main className="p-3 space-y-3">
+  {tab==='home'&&<>
+   <Card className="!border-2 !border-gold">
+    <h2 className="text-2xl text-acc flex items-center gap-2"><Radio className={on?'animate-pulse motion-reduce:animate-none':''}/>{on?t.live:t.off}</h2>
+    {on?<>
+     <p className="text-lg font-bold mt-1">{s[lang]}</p>
+     <p>{s.eta?`ETA ${s.eta} mins to venue`:s.name}</p>
+     <ol className="my-3">{STOPS.map((x,i)=><li key={x.name} className="flex gap-3">
+      <div className="flex flex-col items-center w-8">
+       <span className={'w-8 h-8 shrink-0 rounded-full flex items-center justify-center border-2 border-gold '+(i===stop?'bg-mar text-xl':i<stop?'bg-gold':'')}>{i===stop?'🐎':''}</span>
+       {i<4&&<span className={'w-1 h-4 '+(i<stop?'bg-gold':'bg-gold/30')}/>}
+      </div>
+      <span className={'pt-1 '+(i===stop?'font-bold':'')}>{x.name}</span></li>)}</ol>
+     <div className="flex"><Btn href={maps(s.name)}><MapPin size={20}/>{t.maps}</Btn></div>
+    </>:<p className="mt-2">The family will switch it on when the baraat starts moving. For updates, call the transport head from {t.help}.</p>}
+   </Card>
+   {host&&<Card className="space-y-3">
+    <h2 className="text-xl">Baraat controls</h2>
+    <label className="flex justify-between items-center min-h-[48px] font-bold">Broadcast Live Baraat Location
+     <input type="checkbox" role="switch" checked={on} onChange={x=>setOn(x.target.checked)} className="w-7 h-7 accent-[#751B30]"/></label>
+    <label className="block">Current location
+     <select value={stop} onChange={x=>setStop(+x.target.value)} className="w-full h-12 rounded-xl border border-gold px-2">{STOPS.map((x,i)=><option key={x.name} value={i}>{x.name}</option>)}</select></label>
+   </Card>}
+  </>}
+  {tab==='rooms'&&<>
+   {host&&<Card><form onSubmit={add} className="space-y-2">
+    <h2 className="text-xl">Add a guest</h2>
+    {[['name','Guest name'],['family','Family or group'],['hotel','Hotel name'],['room','Room number'],['time','Check-in date and time'],['driver','Cab driver name'],['phone','Driver phone']].map(([k,l])=>
+     <input key={k} aria-label={l} placeholder={l} value={f[k]} inputMode={k==='phone'?'tel':undefined} onChange={x=>setF({...f,[k]:x.target.value})} className="w-full h-12 rounded-xl border border-gold/60 px-3"/>)}
+    <button className="w-full h-12 rounded-xl bg-mar text-white font-bold">Add guest</button>
+    <p role="status">{msg}</p>
+   </form></Card>}
+   <div className="relative"><Search className="absolute left-3 top-4" size={20}/>
+    <input value={q} onChange={x=>setQ(x.target.value)} placeholder={t.find} aria-label={t.find} className="w-full h-14 rounded-2xl border-2 border-gold pl-11 pr-3"/></div>
+   {found.map((x,i)=><Card key={x.name+i}>
+    <div className="flex justify-between gap-3">
+     <div><h2 className="text-xl">{x.name}</h2><p>{x.family}</p></div>
+     <div className="text-center"><div className="text-xs">{t.room}</div><div className="text-3xl font-bold text-acc">{x.room}</div></div>
+    </div>
+    <p className="font-bold mt-2">{x.hotel}</p><p>{t.checkin}: {x.time}</p>
+    <p className="flex gap-2 items-center my-2"><Car size={18}/>{x.driver}</p>
+    <div className="flex"><Btn href={'tel:'+x.phone.replace(/\s/g,'')}><Phone size={18}/>{t.driver}</Btn></div>
+   </Card>)}
+   {!found.length&&<Card>No guest found for “{q}”. Try a surname, or call the hotel desk from {t.help}.</Card>}
+  </>}
+  {tab==='events'&&<>
+   <div className="grid grid-cols-4 gap-1">{EVENTS.map((x,i)=><button key={x[0]} aria-pressed={i===ev} onClick={()=>setEv(i)} className={'h-12 rounded-xl border border-gold font-bold '+(i===ev?'bg-mar text-white':'')}>{x[0]}</button>)}</div>
+   <Card className="!rounded-t-[80px] text-center !pt-8">
+    <h2 className="text-4xl text-acc">{e[0]}</h2><p className="font-bold">{e[1]}</p>
+    <p className="my-3 inline-flex items-center gap-2 rounded-full border border-gold px-4 py-1"><span className="w-4 h-4 rounded-full" style={{background:e[3]}}/>{e[2]}</p>
+    <p className="mb-3">{e[4]}</p>
+    <div className="flex"><Btn href={maps(e[4])}><Navigation size={18}/>{t.nav}</Btn></div>
+   </Card>
+  </>}
+  {tab==='help'&&HELP.map(([role,name,p])=><Card key={p}>
+   <h2 className="text-xl">{role}</h2><p className="mb-3">{name}</p>
+   <div className="flex gap-2"><Btn href={'tel:'+p}><Phone size={18}/>{t.call}</Btn><Btn alt href={'https://wa.me/'+p.slice(1)}><MessageCircle size={18}/>WhatsApp</Btn></div>
+  </Card>)}
+  </main>
+  <nav className="fixed bottom-0 inset-x-0 z-20 bg-card border-t border-gold" style={{paddingBottom:'env(safe-area-inset-bottom,0px)'}}>
+   <div className="max-w-md mx-auto grid grid-cols-4">{[['home',Home],['rooms',BedDouble],['events',CalendarDays],['help',LifeBuoy]].map(([k,I])=>
+    <button key={k} aria-current={tab===k?'page':undefined} onClick={()=>{setTab(k);scrollTo(0,0)}} className={'h-16 flex flex-col items-center justify-center text-sm border-t-4 '+(tab===k?'border-gold text-acc font-bold':'border-transparent')}><I size={22}/>{t[k]}</button>)}</div>
+  </nav>
+ </div>
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
